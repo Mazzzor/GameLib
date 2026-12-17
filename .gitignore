@@ -1,6 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
 # 构建产物
+build/
 dist/
-*.exe
+*.spec.bak
 
 # 运行时数据（含个人游戏列表与封面）
 launcher-data.json
@@ -9,6 +17,7 @@ covers/
 icons/
 
 # 开发临时文件
+shot_*.png
 _*.png
 _*.js
 _*.txt
