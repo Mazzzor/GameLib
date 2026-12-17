@@ -1343,7 +1343,7 @@ class DetailPanel(QWidget):
             p.setFont(f2)
             p.drawText(QRect(0, ny + name_h + gap2, w, hint_h),
                        Qt.AlignHCenter | Qt.AlignTop,
-                       "暂无封面 · 右键游戏 → 选择封面图片")
+                       "暂无封面 · 右键游戏 → 从剪贴板粘贴封面")
 
             # 5) 最后铺底部渐变：压住下沿，和信息区自然衔接
             self._draw_bottom_fade(p, w, h, t, start=0.80)

@@ -21,7 +21,7 @@ import time
 import traceback
 
 from PyQt5.QtCore import QPoint, Qt, QTimer
-from PyQt5.QtGui import QKeySequence
+from PyQt5.QtGui import QKeySequence, QPixmap
 from PyQt5.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
     QLineEdit, QMainWindow, QMenu, QPushButton, QScrollArea, QShortcut,
@@ -37,6 +37,8 @@ from .ui import (
 )
 
 TABS = [("all", "全部"), ("recent", "最近"), ("fav", "收藏"), ("settings", "设置")]
+
+COVER_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 
 SIDE_W = 248
 
@@ -553,7 +555,8 @@ class MainWindow(QMainWindow):
         m.addAction("复制启动路径", lambda: self._copy_path(g))
 
         m.addSeparator()
-        m.addAction("自动搜索封面", lambda: self.do_auto_cover(g))
+        a = m.addAction("从剪贴板粘贴封面", lambda: self.do_clip_cover(g))
+        a.setEnabled(self._clipboard_cover() is not None)
         m.addAction("选择封面图片", lambda: self.do_pick_cover(g))
         a = m.addAction("删除封面", lambda: self.do_clear_cover(g))
         a.setEnabled(bool(g.cover))
@@ -669,16 +672,71 @@ class MainWindow(QMainWindow):
             launcher.open_path(d)
             toast(self, "已设置存档目录", "ok")
 
-    def do_auto_cover(self, g: Game) -> None:
-        src = importer.find_cover(g.dir, g.name) if g.dir else ""
-        if not src:
-            toast(self, "游戏目录里没找到合适的图片", "err")
+    def _clipboard_cover(self) -> "QPixmap | None":
+        """剪贴板里的图片；没有图片时返回 None。
+
+        支持两种情况：
+          · 从网页/看图工具复制的位图（剪贴板里是 image/*）
+          · 在资源管理器里复制的图片文件（剪贴板里是文件 URL）
+        """
+        cb = QApplication.clipboard()
+        md = cb.mimeData()
+        if md is not None:
+            if md.hasUrls():
+                for u in md.urls():
+                    if not u.isLocalFile():
+                        continue
+                    p = u.toLocalFile()
+                    if os.path.isfile(p) and p.lower().endswith(COVER_EXTS):
+                        pm = QPixmap(p)
+                        if not pm.isNull():
+                            return pm
+            if md.hasImage():
+                pm = cb.pixmap()
+                if not pm.isNull():
+                    return pm
+        return None
+
+    def do_clip_cover(self, g: Game) -> None:
+        pm = self._clipboard_cover()
+        if pm is None:
+            toast(self, "剪贴板里没有图片", "err")
             return
-        rel = copy_into(src, "covers", g.id)
-        if rel:
-            store.update(g.id, cover=rel)
-            toast(self, "封面已更新", "ok")
-            self.refresh_list()
+        # 封面最多存 1600px 宽，避免超大截图把数据目录撑大
+        if pm.width() > 1600:
+            pm = pm.scaledToWidth(1600, Qt.SmoothTransformation)
+        rel = f"covers/{g.id}.png"
+        dst = data_dir() / rel
+        try:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if not pm.save(str(dst), "PNG"):
+                raise OSError("保存失败")
+        except Exception as e:
+            log_line("clip cover failed:", e)
+            toast(self, f"封面保存失败：{e}", "err")
+            return
+        old = g.cover
+        store.update(g.id, cover=rel)
+        # 旧封面扩展名不同（jpg/webp）时删掉，避免残留
+        if old and old != rel:
+            p = data_dir() / old
+            try:
+                if p.exists():
+                    p.unlink()
+            except OSError:
+                pass
+        toast(self, "封面已更新", "ok")
+        self._after_cover_change()
+
+    def _after_cover_change(self) -> None:
+        """封面变了：列表刷新后强制重绘右栏大图。
+
+        refresh_list 对同一对象只调 update_info（不重绘大图），
+        所以换封面必须显式重建一次，否则右栏还是旧图。
+        """
+        self.refresh_list()
+        if self.detail.game is not None:
+            self.detail.set_game(self.detail.game)
 
     def do_pick_cover(self, g: Game) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -691,7 +749,7 @@ class MainWindow(QMainWindow):
         if rel:
             store.update(g.id, cover=rel)
             toast(self, "封面已更新", "ok")
-            self.refresh_list()
+            self._after_cover_change()
 
     def do_clear_cover(self, g: Game) -> None:
         old = g.cover
@@ -704,7 +762,7 @@ class MainWindow(QMainWindow):
             except OSError:
                 pass
         toast(self, "封面已删除", "ok", 1500)
-        self.refresh_list()
+        self._after_cover_change()
 
     # ================= 添加 / 扫描 =================
 
