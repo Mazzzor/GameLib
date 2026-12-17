@@ -98,6 +98,6 @@ gamelib/
 
 ## 在线升级说明
 
-- 仓库：`github.com/Mazzzor/GameLib`（Mazzzor 是 mazzz135 改名后的账号）
+- 仓库：`github.com/Mazzzor/GameLib`
 - 版本号在 `gamelib/updater.py` 的 `APP_VERSION`，**必须与 Release tag 对齐**（去掉 v 前缀）
 - 替换流程：下载到临时目录 → 写 bat 脚本 → 退出自身 → bat 重试覆盖并重启

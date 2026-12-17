@@ -16,7 +16,7 @@ import urllib.request
 
 APP_VERSION = "0.2.0"
 
-GH_OWNER = "Mazzzor"   # mazzz135 改名后的账号
+GH_OWNER = "Mazzzor"
 GH_REPO = "GameLib"
 
 UA = f"GameLib-Py/{APP_VERSION}"
