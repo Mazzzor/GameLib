@@ -14,7 +14,7 @@ import tempfile
 import urllib.error
 import urllib.request
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 GH_OWNER = "Mazzzor"   # mazzz135 改名后的账号
 GH_REPO = "GameLib"

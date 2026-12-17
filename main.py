@@ -14,6 +14,7 @@ from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QApplication, QMessageBox
 
 from gamelib.store import data_dir, icons_dir, log_line
+from gamelib.updater import APP_VERSION
 from gamelib.window import MainWindow
 
 
@@ -33,7 +34,7 @@ def _install_excepthook() -> None:
 
 
 def main() -> int:
-    log_line("=== start, Python 版", "0.1.0")
+    log_line("=== start, Python 版", APP_VERSION)
 
     app = QApplication(sys.argv)
     app.setApplicationName("游戏库-私人游戏库")
