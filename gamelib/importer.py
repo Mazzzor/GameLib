@@ -424,6 +424,26 @@ def scan_dirs(root: str, max_depth: int = 4, max_hits: int = 400) -> list[dict]:
     return results
 
 
+def backfill_icons() -> int:
+    """给还没有图标的条目补提取一次，返回补上的数量。
+
+    旧版本在 64 位句柄高位为 1 时会抛 OverflowError（见 launcher.py 的
+    argtypes 注释），导致那段时间加入的游戏没图标。启动时补一次即可。
+    """
+    n = 0
+    for g in store.visible_games() + store.private_games():
+        if g.icon or not g.path or not os.path.isfile(g.path):
+            continue
+        icon = extract_icon_safe(g.path, g.id)
+        if icon:
+            g.icon = icon
+            n += 1
+    if n:
+        store.save()
+        log_line("backfilled icons:", n)
+    return n
+
+
 def import_scan_hits(hits: list[dict]) -> list[Game]:
     added: list[Game] = []
     for h in hits:

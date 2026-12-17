@@ -72,6 +72,19 @@ class MainWindow(QMainWindow):
         self.apply_theme()
         self.refresh_list(check_paths=True)
 
+        # 旧版本因 ctypes 句柄溢出没提取到图标的条目，启动后补一次。
+        # 放到事件循环里做，不拖慢首屏显示。
+        QTimer.singleShot(600, self._backfill_icons)
+
+    def _backfill_icons(self) -> None:
+        try:
+            n = importer.backfill_icons()
+        except Exception:
+            log_line("backfill icons crash:", traceback.format_exc())
+            return
+        if n:
+            self.refresh_list()
+
     # ================= 构建界面 =================
 
     def _build_ui(self) -> None:

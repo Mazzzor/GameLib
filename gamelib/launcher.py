@@ -82,6 +82,40 @@ if IS_WINDOWS:
             ("bmiColors", wintypes.DWORD * 3),
         ]
 
+    # 必须显式声明参数类型与返回类型：
+    # ctypes 默认把整数按 32 位 int 传，而 64 位进程里的 HICON / HBITMAP / HDC
+    # 是 64 位句柄，高位为 1 时会抛
+    #   ArgumentError: argument 1: OverflowError: int too long to convert
+    # 图标提取就整个失败（表现为新加入的游戏没有图标）。
+    _shell32.SHGetFileInfoW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(SHFILEINFO),
+        wintypes.UINT, wintypes.UINT,
+    ]
+    _shell32.SHGetFileInfoW.restype = ctypes.c_void_p
+
+    _user32.GetIconInfo.argtypes = [wintypes.HICON, ctypes.POINTER(ICONINFO)]
+    _user32.GetIconInfo.restype = wintypes.BOOL
+    _user32.DestroyIcon.argtypes = [wintypes.HICON]
+    _user32.DestroyIcon.restype = wintypes.BOOL
+    _user32.GetDC.argtypes = [wintypes.HWND]
+    _user32.GetDC.restype = wintypes.HDC
+    _user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    _user32.ReleaseDC.restype = ctypes.c_int
+
+    _gdi32.GetObjectW.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p]
+    _gdi32.GetObjectW.restype = ctypes.c_int
+    _gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+    _gdi32.CreateCompatibleDC.restype = wintypes.HDC
+    _gdi32.DeleteDC.argtypes = [wintypes.HDC]
+    _gdi32.DeleteDC.restype = wintypes.BOOL
+    _gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
+    _gdi32.DeleteObject.restype = wintypes.BOOL
+    _gdi32.GetDIBits.argtypes = [
+        wintypes.HDC, wintypes.HANDLE, wintypes.UINT, wintypes.UINT,
+        ctypes.c_void_p, ctypes.POINTER(BITMAPINFO), wintypes.UINT,
+    ]
+    _gdi32.GetDIBits.restype = ctypes.c_int
+
     def _hicon_to_png(hicon: int, dst: str) -> bool:
         """把 HICON 转成 PNG 存盘。"""
         info = ICONINFO()
