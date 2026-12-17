@@ -14,7 +14,7 @@ import tempfile
 import urllib.error
 import urllib.request
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.3.1"
 
 GH_OWNER = "Mazzzor"
 GH_REPO = "GameLib"
