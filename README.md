@@ -2,23 +2,27 @@
 
 Windows 本地单机游戏库管理器。Python + PyQt5 原生控件，单文件打包。
 
+## 下载
+
+[最新版本](https://github.com/Mazzzor/GameLib/releases/latest) — 下载 `GameLib-*-win64.exe`，免安装，双击即用。
+程序内置在线升级，检测的就是本仓库的 Release。
+
 ## 运行
 
 ```bash
 python main.py
 ```
 
-依赖：`PyQt5`（`pip install PyQt5`）
-图标提取需要 `Pillow`（可选，没有就跳过图标）：`pip install Pillow`
+依赖：`PyQt5`（`pip install PyQt5`）。图标提取用标准库实现，不需要 Pillow。
 
 ## 打包成 exe
 
 ```bash
 pip install pyinstaller
-pyinstaller --noconsole --onefile --name "游戏库-私人游戏库" --icon app.ico main.py
+pyinstaller --noconfirm --distpath dist --workpath build build.spec
 ```
 
-产物在 `dist/游戏库-私人游戏库.exe`，约 40 MB。
+`build.spec` 会剔除用不到的 Qt 模块，产物在 `dist/游戏库-私人游戏库.exe`，约 25 MB。
 
 ## 数据位置
 
